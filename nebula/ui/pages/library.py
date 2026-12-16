@@ -1,6 +1,8 @@
 """Library page: cover grid or list with Galaxy-style filters, sorting and saved views."""
 from __future__ import annotations
 
+import random
+
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLineEdit, QMenu, QSlider, QStackedWidget, QVBoxLayout,
                                QWidget)
@@ -70,6 +72,12 @@ class LibraryPage(Page):
         self.desc_btn.toggled.connect(self._sort_changed)
         bar.addWidget(self.desc_btn)
         bar.addStretch(1)
+        self.surprise_btn = tool_button("star", "Pick a random game from this view")
+        self.surprise_btn.setText(" Surprise me")
+        self.surprise_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.surprise_btn.clicked.connect(self.surprise)
+        bar.addWidget(self.surprise_btn)
+        bar.addSpacing(6)
         self.size_slider = QSlider(Qt.Orientation.Horizontal)
         self.size_slider.setRange(110, 260)
         self.size_slider.setValue(int(self.s.settings.get("library.cover_size") or 170))
@@ -184,6 +192,18 @@ class LibraryPage(Page):
         self._chips()
 
     # ----------------------------------------------------------- toolbar
+    def surprise(self) -> None:
+        """Jump to a random game from the current view, favouring installed and barely played ones."""
+        entries = self.s.library.query(self.flt)
+        if not entries:
+            self.win.toast("Nothing to pick", "No games match these filters.")
+            return
+        weights = [(3 if e.installed else 1) * (4 if e.playtime_minutes < 60 else 1) for e in entries]
+        pick = random.choices(entries, weights)[0]
+        if self.s.settings.get("appearance.fun"):
+            self.win.starfield.warp()
+        self.win.navigate("game", pick.key)
+
     def _text_changed(self, text: str) -> None:
         self.flt.text = text
         self._schedule()
