@@ -585,8 +585,7 @@ class SettingsPage(Page):
         elif integ.id == "steam":
             out.append(("Web API key…", self.ctl.steam_api))
         elif integ.id == "epic":
-            if not integ.connected() and integ.available():
-                out.append(("Sign in", lambda: self.ctl.guard(integ.connect)))
+            out.append(("Sign out", self.ctl.epic_logout) if integ.signed_in() else ("Sign in", self.ctl.epic_login))
         elif integ.id == "local":
             out.append(("Add game…", self.ctl.add_game))
         if integ.id != "local" and integ.connected():

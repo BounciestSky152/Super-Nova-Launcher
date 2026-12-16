@@ -267,3 +267,86 @@ def test_gog_friends_endpoint_fallbacks(services, monkeypatch):
     monkeypatch.setattr(api, "json", fake_json)
     assert api.friends() == [{"user": {"id": "7", "username": "pal"}}]
     assert calls[0].endswith("/users/42/friends") and "users.gog.com" in calls[1]
+
+
+class _FakeResp:
+    def __init__(self, data, status=200):
+        self._data, self.status_code, self.text = data, status, json.dumps(data)
+
+    def json(self):
+        return self._data
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(self.status_code)
+
+
+class _FakeEpic:
+    headers: dict = {}
+
+    def __init__(self):
+        self.posts = []
+
+    def post(self, url, data=None, auth=None, timeout=None):
+        self.posts.append(data)
+        return _FakeResp({"access_token": "tok", "refresh_token": "ref", "displayName": "maddy",
+                          "expires_at": "2099-01-01T00:00:00.000Z", "account_id": "a1"})
+
+    def get(self, url, params=None, headers=None, timeout=None):
+        assert headers["Authorization"] == "bearer tok"
+        if url.endswith("/Windows"):
+            return _FakeResp([{"appName": "Sugar", "namespace": "ns", "catalogItemId": "cat", "buildVersion": "1.4.1"},
+                              {"appName": "Engine", "namespace": "ue", "catalogItemId": "u", "buildVersion": "5"}])
+        return _FakeResp({"cat": {"title": "Celeste", "namespace": "ns", "categories": [{"path": "games"}]}})
+
+    def delete(self, *a, **k):
+        return _FakeResp({})
+
+
+def test_epic_builtin_sign_in_and_library(services, tmp_path, monkeypatch):
+    from nebula.integrations import epic
+    from nebula.integrations.epic_account import EpicAccount, EpicAuthError, parse_code
+
+    assert parse_code('{"redirectUrl":"x","authorizationCode":"' + "a" * 32 + '","sid":null}') == "a" * 32
+    with pytest.raises(EpicAuthError):
+        parse_code("nope")
+    monkeypatch.setattr(epic, "CONFIG_DIRS", [])
+    monkeypatch.setattr(epic, "HOME", tmp_path)
+    integ = services.integrations["epic"]
+    integ._account = EpicAccount(tmp_path / "epic", _FakeEpic())  # noqa: SLF001
+    assert integ.available() and not integ.connected()
+    integ.connect(code="b" * 32)
+    assert integ.account._token and integ.account.http.posts[0]["code"] == "b" * 32  # noqa: SLF001
+    assert integ.connected() and integ.signed_in() and integ.account_name() == "maddy"
+    games = integ.fetch_library()
+    assert [g.title for g in games] == ["Celeste"] and not games[0].installed
+    integ.disconnect()
+    assert not integ.signed_in()
+
+
+def test_epic_games_launcher_installs_are_found(services, tmp_path, monkeypatch):
+    from nebula.integrations import epic
+
+    monkeypatch.setattr(epic, "CONFIG_DIRS", [])
+    monkeypatch.setattr(epic, "HOME", tmp_path)
+    prefix = tmp_path / "Games" / "epic-games-store"
+    manifests = prefix / epic.EGL_MANIFESTS
+    manifests.mkdir(parents=True)
+    game_dir = prefix / "drive_c" / "Program Files" / "Epic Games" / "Celeste"
+    game_dir.mkdir(parents=True)
+    (manifests / "a.item").write_text(json.dumps({
+        "AppName": "Sugar", "DisplayName": "Celeste", "InstallLocation": "C:\\Program Files\\Epic Games\\Celeste",
+        "LaunchExecutable": "Celeste.exe", "AppVersionString": "1.4", "MainGameAppName": "Sugar"}))
+    (manifests / "b.item").write_text(json.dumps({"AppName": "SugarDLC", "MainGameAppName": "Sugar",
+                                                   "InstallLocation": "C:\\Program Files\\Epic Games\\Celeste"}))
+    (manifests / "c.item").write_text(json.dumps({"AppName": "Half", "bIsIncompleteInstall": True,
+                                                   "InstallLocation": "C:\\Program Files\\Epic Games\\Celeste"}))
+    integ = services.integrations["epic"]
+    integ._account = None  # noqa: SLF001
+    monkeypatch.setattr(epic.EpicAccount, "signed_in", lambda self: False)
+    assert integ.connected()
+    games = integ.fetch_library()
+    assert [(g.title, g.installed, g.install_path) for g in games] == [("Celeste", True, str(game_dir.resolve()))]
+    assert games[0].extra["egl_prefix"] == str(prefix)
+    with pytest.raises(epic.NotSupported):
+        integ.uninstall(games[0], None)

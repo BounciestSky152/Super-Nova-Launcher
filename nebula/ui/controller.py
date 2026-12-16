@@ -328,6 +328,21 @@ class UiController:
             self.w.toast("Signed in to GOG", "Syncing your GOG library\u2026")
         return ok
 
+    def epic_login(self) -> bool:
+        from nebula.ui.dialogs.login import EpicLoginDialog
+
+        ok = bool(EpicLoginDialog(self.s, self.w).exec())
+        if ok:
+            self.w.toast("Signed in to Epic Games", "Syncing your Epic library\u2026")
+        return ok
+
+    def epic_logout(self) -> None:
+        if QMessageBox.question(self.w, "Sign out", "Sign out of Epic Games? Installed games stay installed.") \
+                != QMessageBox.StandardButton.Yes:
+            return
+        tasks.run_async(self.s.integrations["epic"].disconnect,
+                        on_done=lambda _r: (self.s.bus.integration_changed.emit("epic"), self.s.library.refresh(["epic"])))
+
     def gog_logout(self) -> None:
         if QMessageBox.question(self.w, "Sign out", "Sign out of GOG? Installed games stay installed.") \
                 != QMessageBox.StandardButton.Yes:

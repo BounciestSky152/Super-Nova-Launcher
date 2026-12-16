@@ -721,7 +721,7 @@ class Sidebar(QWidget):
             if not b:
                 continue
             b.set_count(c.get(integ.id, 0))
-            visible = enabled.get(integ.id, True) and (integ.id == "gog" or integ.connected() or c.get(integ.id, 0) > 0)
+            visible = enabled.get(integ.id, True) and (integ.id in ("gog", "epic") or integ.connected() or c.get(integ.id, 0) > 0)
             b.setVisible(visible)
             any_platform |= visible and integ.id != "gog"
         self.platforms_header.setVisible(any_platform)

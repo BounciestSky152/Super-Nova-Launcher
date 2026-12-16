@@ -92,3 +92,77 @@ class GogLoginDialog(QDialog):
         if HAVE_WEBENGINE:
             self.web.show()
             self.web.load(QUrl(self.gog.login_url))
+
+
+class EpicLoginDialog(QDialog):
+    """Epic sign-in: Epic's login page, then the authorization code it shows is traded for a token."""
+
+    REDIRECT = "https://www.epicgames.com/id/api/redirect"
+
+    def __init__(self, services, parent=None):
+        super().__init__(parent)
+        self.s = services
+        self.epic = services.integrations["epic"]
+        self.setWindowTitle("Sign in to Epic Games")
+        self.resize(520 if not HAVE_WEBENGINE else 480, 320 if not HAVE_WEBENGINE else 720)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(20, 20, 20, 20)
+        lay.setSpacing(12)
+        self.status = label("", "Subtle", wrap=True)
+        self.spinner = Spinner(18)
+        self.spinner.hide()
+        if HAVE_WEBENGINE:
+            self.web = QWebEngineView()
+            self.web.loadFinished.connect(self._loaded)
+            self.web.load(QUrl(self.epic.login_url))
+            lay.addWidget(self.web, 1)
+        else:
+            lay.addWidget(label("Sign in to Epic Games", "SectionTitle"))
+            lay.addWidget(label(
+                "1. Click <b>Open Epic login</b> and sign in with your browser.<br>"
+                "2. You end up on a page of text containing <code>\"authorizationCode\"</code>.<br>"
+                "3. Copy the whole page, or just the code, and paste it below.", wrap=True))
+            open_btn = button("Open Epic login", "external")
+            open_btn.clicked.connect(lambda: xdg_open(self.epic.login_url))
+            lay.addWidget(open_btn, 0, Qt.AlignmentFlag.AlignLeft)
+            self.code = QLineEdit()
+            self.code.setPlaceholderText('{"redirectUrl": …, "authorizationCode": "…"}')
+            lay.addWidget(self.code)
+            go = button("Sign in", primary=True)
+            go.clicked.connect(lambda: self._submit(self.code.text()))
+            self.code.returnPressed.connect(lambda: self._submit(self.code.text()))
+            lay.addWidget(go, 0, Qt.AlignmentFlag.AlignRight)
+            lay.addStretch(1)
+        row = QHBoxLayout()
+        row.addWidget(self.spinner)
+        row.addWidget(self.status, 1)
+        lay.addLayout(row)
+
+    def _loaded(self, ok: bool) -> None:
+        if ok and self.web.url().toString().startswith(self.REDIRECT):
+            self.web.page().toPlainText(self._page_text)
+
+    def _page_text(self, text: str) -> None:
+        if "authorizationCode" in text:
+            self.web.hide()
+            self._submit(text)
+
+    def _submit(self, text: str) -> None:
+        if not text.strip():
+            return
+        self.spinner.start()
+        self.status.setText("Signing in…")
+        tasks.run_async(self.epic.connect, code=text, on_done=self._ok, on_error=self._err)
+
+    def _ok(self, _r) -> None:
+        self.spinner.stop()
+        self.s.bus.integration_changed.emit("epic")
+        self.s.library.refresh(["epic"])
+        self.accept()
+
+    def _err(self, exc) -> None:
+        self.spinner.stop()
+        self.status.setText(f"<span style='color:{theme.DANGER}'>Sign-in failed: {exc}</span>")
+        if HAVE_WEBENGINE:
+            self.web.show()
+            self.web.load(QUrl(self.epic.login_url))
