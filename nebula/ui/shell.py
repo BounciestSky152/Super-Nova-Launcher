@@ -614,9 +614,17 @@ class Sidebar(QWidget):
         self._add("library:installed", "Installed", "installed")
         self._add("library:favorites", "Favourites", "heart")
         self._add("library:updates", "Updates", "download")
+        xbox = self.s.integrations.get("xbox")
+        self.xbox_header = None
+        if xbox:
+            self.xbox_header = self._section("Xbox")
+            self._xbox_box = self._target.parentWidget()
+            self._add("library:source:xbox", "My Xbox games", pixmap=icons.badge(xbox.letter, xbox.color, 18))
+            nexus = self._add("xbox:nexus", "Open Xodus Nexus", "external")
+            nexus.setCheckable(False)
         self.platforms_header = self._section("Other platforms")
         for integ in self.s.integrations.values():
-            if integ.id != "gog":
+            if integ.id not in ("gog", "xbox"):
                 self._add(f"library:source:{integ.id}", integ.name, pixmap=icons.badge(integ.letter, integ.color, 18))
         self.views_header = self._section("Views")
         self.views_box = QVBoxLayout()
@@ -651,7 +659,9 @@ class Sidebar(QWidget):
         self.update_counts()
 
     def _clicked(self, key: str) -> None:
-        if key.startswith("library:"):
+        if key == "xbox:nexus":
+            self.s.integrations["xbox"].open_platform_client()
+        elif key.startswith("library:"):
             self.win.navigate("library", key.split(":", 1)[1])
         else:
             self.win.navigate(key)
@@ -721,9 +731,13 @@ class Sidebar(QWidget):
             if not b:
                 continue
             b.set_count(c.get(integ.id, 0))
-            visible = enabled.get(integ.id, True) and (integ.id in ("gog", "epic") or integ.connected() or c.get(integ.id, 0) > 0)
+            visible = enabled.get(integ.id, True) and (integ.id in ("gog", "epic", "xbox") or integ.connected() or c.get(integ.id, 0) > 0)
             b.setVisible(visible)
-            any_platform |= visible and integ.id != "gog"
+            any_platform |= visible and integ.id not in ("gog", "xbox")
+            if integ.id == "xbox" and self.xbox_header is not None:
+                shown = enabled.get("xbox", True)
+                self.xbox_header.setVisible(shown)
+                self._xbox_box.setVisible(shown and not self.xbox_header.collapsed)
         self.platforms_header.setVisible(any_platform)
         self.views_header.setVisible(bool(self.s.settings.get("library.custom_views")) or bool(c.get("hidden")))
         from nebula.core.library import LibraryFilter

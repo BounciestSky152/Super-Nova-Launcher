@@ -954,7 +954,7 @@ class HandheldGamePage(CardPage):
     def _runs_with(self, inst) -> str:
         if inst is None:
             return "—"
-        if inst.source in ("steam", "lutris"):
+        if inst.source in ("steam", "lutris", "xbox"):
             integ = self.s.integrations.get(inst.source)
             return integ.name if integ else inst.source.title()
         if inst.platform == "windows":

@@ -46,7 +46,7 @@ class GameSettingsDialog(QDialog):
         root.addWidget(label(sub, "Faint", wrap=True))
         self.tabs = QTabWidget()
         root.addWidget(self.tabs, 1)
-        self.delegated = game.source in ("steam", "lutris")
+        self.delegated = game.source in ("steam", "lutris", "xbox")
         if not self.delegated:
             self.tabs.addTab(self._compat_tab(), "Compatibility")
             self.tabs.addTab(self._launch_tab(), "Launch")

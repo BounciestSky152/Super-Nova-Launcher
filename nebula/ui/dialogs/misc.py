@@ -168,7 +168,7 @@ class UninstallDialog(QDialog):
         lay.addWidget(label(f"Uninstall {game.title}?", "SectionTitle"))
         if game.source == "local":
             lay.addWidget(label("The game is removed from your library. Its files are not deleted.", "Subtle", wrap=True))
-        elif game.source in ("steam", "lutris"):
+        elif game.source in ("steam", "lutris", "xbox"):
             lay.addWidget(label("The uninstall is handed over to the platform's own client.", "Subtle", wrap=True))
         else:
             lay.addWidget(label(f"All files in {game.install_path} will be deleted.", "Subtle", wrap=True))

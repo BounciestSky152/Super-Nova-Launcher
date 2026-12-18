@@ -518,7 +518,7 @@ class GamePage(Page):
         inst = self.ctl.installed_game(e)
         self.st_run.sub.setStyleSheet("")
         if inst:
-            if inst.platform == "windows" and inst.source not in ("steam", "lutris"):
+            if inst.platform == "windows" and inst.source not in ("steam", "lutris", "xbox"):
                 cfg = self.s.db.get_config(inst.uid)
                 if cfg.get("runner") == "native":
                     self.st_run.set("Native", "Compatibility layer disabled")
@@ -1005,7 +1005,7 @@ class GamePage(Page):
             col.addWidget(label(self.ctl.copy_name(game) if game.instance else integ.name))
             if game.installed:
                 sub = {"windows": "Windows build via Proton", "linux": "Native Linux build"}.get(game.platform, "Installed")
-                if game.source in ("steam", "lutris"):
+                if game.source in ("steam", "lutris", "xbox"):
                     sub = f"Installed in {integ.name}"
             else:
                 sub = "Not installed"
@@ -1249,7 +1249,7 @@ class GamePage(Page):
                 rows += self._version_rows(vg, info, other=vg is not inst)
             else:
                 rows.append(("Version", str(inst.version or inst.build_id or "")))
-            if inst.platform == "windows" and inst.source not in ("steam", "lutris"):
+            if inst.platform == "windows" and inst.source not in ("steam", "lutris", "xbox"):
                 rows.append(("Proton prefix", str(self.s.compat.prefix_for(inst.uid))))
         else:
             vg = self._vgame()

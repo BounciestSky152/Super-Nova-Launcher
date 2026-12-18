@@ -24,8 +24,9 @@ def builtin_classes() -> list[type[Integration]]:
     from nebula.integrations.local import LocalIntegration
     from nebula.integrations.lutris import LutrisIntegration
     from nebula.integrations.steam import SteamIntegration
+    from nebula.integrations.xbox import XboxIntegration
 
-    return [GogIntegration, SteamIntegration, EpicIntegration, LutrisIntegration, LocalIntegration]
+    return [GogIntegration, SteamIntegration, EpicIntegration, XboxIntegration, LutrisIntegration, LocalIntegration]
 
 
 def plugin_classes() -> list[type[Integration]]:

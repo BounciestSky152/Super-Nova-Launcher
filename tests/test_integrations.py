@@ -350,3 +350,34 @@ def test_epic_games_launcher_installs_are_found(services, tmp_path, monkeypatch)
     assert games[0].extra["egl_prefix"] == str(prefix)
     with pytest.raises(epic.NotSupported):
         integ.uninstall(games[0], None)
+
+
+def test_xbox_games_from_xodus_nexus(services, tmp_path, monkeypatch):
+    from nebula.integrations import xbox
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setattr(xbox, "HOME", tmp_path)
+    monkeypatch.setattr(xbox, "which", lambda *n: None)
+    integ = services.integrations["xbox"]
+    assert not integ.connected() and "Install Xodus Nexus" in integ.status_text()
+    profile = tmp_path / "data" / "nexus" / "profile"
+    profile.mkdir(parents=True)
+    (profile / "launcher-state.json").write_text(json.dumps({"games": [
+        {"id": "g1", "title": "Hollow Knight", "path": str(tmp_path / "HK"), "installState": "ready",
+         "storeId": "9NBLGGH5BQ3M", "posterUrl": "https://x/p.jpg", "installedVersion": "1.5"},
+        {"id": "g2", "title": "Half done", "path": str(tmp_path / "HD"), "installState": "incomplete"},
+        {"title": "no id"}]}))
+    assert integ.connected()
+    games = {g.source_id: g for g in integ.fetch_library()}
+    assert set(games) == {"g1", "g2"}
+    hk = games["g1"]
+    assert hk.installed and hk.cover == "https://x/p.jpg" and hk.version == "1.5"
+    assert hk.store_url.endswith("/9NBLGGH5BQ3M") and not games["g2"].installed
+    with pytest.raises(xbox.NotSupported):
+        integ.prepare_launch(hk)
+    (profile / "shortcuts").mkdir()
+    (profile / "shortcuts" / "launch-game").write_text("#!/bin/sh\n")
+    assert integ.prepare_launch(hk).argv == ["/bin/sh", str(profile / "shortcuts/launch-game"), "g1"]
+    (profile / "shortcuts" / "launch-game").unlink()
+    monkeypatch.setattr(xbox, "which", lambda *n: "/usr/bin/nexus-launcher")
+    assert integ.prepare_launch(hk).argv == ["/usr/bin/nexus-launcher", "--profile", str(profile), "--launch-game", "g1"]

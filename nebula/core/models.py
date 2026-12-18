@@ -7,7 +7,7 @@ import unicodedata
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-SOURCES_ORDER = ["gog", "steam", "epic", "lutris", "local"]
+SOURCES_ORDER = ["gog", "steam", "epic", "xbox", "lutris", "local"]
 
 _STRIP = re.compile(r"[™®©]")
 _NON_ALNUM = re.compile(r"[^a-z0-9]+")

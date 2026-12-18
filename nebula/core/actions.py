@@ -14,7 +14,7 @@ from nebula.runners import manager as runner_manager
 
 log = logging.getLogger(__name__)
 
-HANDOFF_SOURCES = ("steam", "lutris")
+HANDOFF_SOURCES = ("steam", "lutris", "xbox")
 
 # kind of version change -> (job title prefix, in-progress verb, done verb, done message without a label)
 CHANGES = {

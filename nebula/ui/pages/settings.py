@@ -586,6 +586,8 @@ class SettingsPage(Page):
             out.append(("Web API key…", self.ctl.steam_api))
         elif integ.id == "epic":
             out.append(("Sign out", self.ctl.epic_logout) if integ.signed_in() else ("Sign in", self.ctl.epic_login))
+        elif integ.id == "xbox":
+            out.append(("Open Xodus Nexus" if integ.launcher() else "Get Xodus Nexus", integ.open_platform_client))
         elif integ.id == "local":
             out.append(("Add game…", self.ctl.add_game))
         if integ.id != "local" and integ.connected():

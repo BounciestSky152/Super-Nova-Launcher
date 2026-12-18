@@ -70,7 +70,7 @@ DEFAULTS: dict[str, Any] = {
     "steam.api_key": "",
     "steam.steamid": "",
     # Integrations enabled
-    "integrations.enabled": {"gog": True, "steam": True, "epic": True, "lutris": True, "local": True},
+    "integrations.enabled": {"gog": True, "steam": True, "epic": True, "xbox": True, "lutris": True, "local": True},
     # Friends
     "friends.poll_minutes": 2,
     "friends.notify_playing": True,
