@@ -23,6 +23,7 @@ from nebula.ui.pages.handheld_settings import HandheldSettingsPage
 from nebula.ui.pages.home import HomePage
 from nebula.ui.pages.library import LibraryPage
 from nebula.ui.pages.settings import SettingsPage
+from nebula.ui.pages.achievements import AchievementsPage
 from nebula.ui.pages.stats import StatsPage
 from nebula.ui.pages.store import ProductPage, StorePage
 from nebula.ui.pages.welcome import WelcomePage
@@ -84,6 +85,7 @@ class MainWindow(QMainWindow):
             "wishlist": StorePage(services, self.ctl, self, wishlist_mode=True),
             "product": ProductPage(services, self.ctl, self),
             "stats": StatsPage(services, self.ctl, self),
+            "achievements": AchievementsPage(services, self.ctl, self),
             "settings": SettingsPage(services, self.ctl, self),
             "welcome": WelcomePage(services, self.ctl, self),
             "handheld": HandheldPage(services, self.ctl, self),

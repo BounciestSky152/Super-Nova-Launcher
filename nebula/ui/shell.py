@@ -633,6 +633,7 @@ class Sidebar(QWidget):
         self._add("library:hidden", "Hidden games", "eye-off")
         self._section("Activity")
         self._add("downloads", "Downloads", "download")
+        self._add("achievements", "Achievements", "trophy")
         if STATS_ENABLED:
             self._add("stats", "Statistics", "chart")
         self.lay.addStretch(1)

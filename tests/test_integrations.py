@@ -381,3 +381,39 @@ def test_xbox_games_from_xodus_nexus(services, tmp_path, monkeypatch):
     (profile / "shortcuts" / "launch-game").unlink()
     monkeypatch.setattr(xbox, "which", lambda *n: "/usr/bin/nexus-launcher")
     assert integ.prepare_launch(hk).argv == ["/usr/bin/nexus-launcher", "--profile", str(profile), "--launch-game", "g1"]
+
+
+def test_xbox_nexus_k_profile_and_achievements(services, tmp_path, monkeypatch):
+    from nebula.integrations import xbox
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setattr(xbox, "HOME", tmp_path)
+    profile = tmp_path / "config" / "Xodus Nexus K"
+    game_dir = tmp_path / "Games" / "Halo"
+    game_dir.mkdir(parents=True)
+    (game_dir / "MicrosoftGame.config").write_text(
+        '<?xml version="1.0"?><Game configVersion="1"><Identity Name="X"/><TitleId>4D53085C</TitleId></Game>')
+    (profile / "xodus-backends").mkdir(parents=True)
+    cli = tmp_path / "xodus-cli"
+    cli.write_text("#!/bin/sh\n[ \"$1 $2 $3\" = \"achievements 1297287260 --json\" ] || exit 3\ncat <<'J'\n" + json.dumps({
+        "schema": 1, "account": "me", "titleId": "1297287260", "partial": False, "items": [
+            {"id": "1", "name": "First Steps", "description": "Finish the intro", "state": "unlocked", "secret": False,
+             "revoked": False, "gamerscore": 10, "progress": None, "unlockedAt": "2026-12-01T10:00:00Z",
+             "iconUrl": "https://images-eds-ssl.xboxlive.com/a.png"},
+            {"id": "2", "name": "Secret", "description": "", "state": "locked", "secret": True, "revoked": False,
+             "gamerscore": None, "progress": None, "unlockedAt": None, "iconUrl": None}]}) + "\nJ\n")
+    cli.chmod(0o755)
+    (profile / "xodus-backends" / "current.json").write_text(json.dumps({"binaryPath": str(cli)}))
+    (profile / "launcher-state.json").write_text(json.dumps({"games": [
+        {"id": "h1", "title": "Halo", "path": str(game_dir), "installState": "ready", "coverUrl": "https://x/c.jpg"}]}))
+    integ = services.integrations["xbox"]
+    assert integ.profiles() == [profile]
+    g = integ.fetch_library()[0]
+    assert g.installed and g.cover == "https://x/c.jpg" and g.extra["profile"] == str(profile)
+    assert integ.title_id(str(game_dir)) == "1297287260"
+    items = integ.achievements(g)
+    assert [(a.name, a.unlocked, a.hidden) for a in items] == [("First Steps", True, False), ("Secret", False, True)]
+    assert items[0].description == "Finish the intro (10 G)" and items[0].unlocked_at > 0
+    (profile / "xodus-backends" / "current.json").unlink()
+    assert integ.achievements(g) is None

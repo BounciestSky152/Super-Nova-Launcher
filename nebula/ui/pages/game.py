@@ -1108,6 +1108,9 @@ class GamePage(Page):
                 msg = "Add a Steam Web API key (Settings › Integrations) to see Steam achievements."
             if g and g.source == "gog" and not self.s.integration("gog").connected():
                 msg = "Sign in to GOG to see achievements."
+            if g and g.source == "xbox":
+                msg = ("No achievements found. Xbox achievements need Xodus Nexus K (or the Electron Xodus Nexus) "
+                       "with its backend installed, and you signed in there.")
             self.ach_summary.setText(msg)
             self.ach_bar.hide()
             return
