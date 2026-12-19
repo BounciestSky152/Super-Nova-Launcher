@@ -1,4 +1,4 @@
-PySide6-Essentials>=6.5
-requests>=2.28
+PySide6-Essentials>=6.12
+requests>=2.34
 # optional: embedded GOG login page
-# PySide6-Addons>=6.5
+# PySide6-Addons>=6.12

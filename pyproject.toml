@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "super-nova-launcher"
-version = "1.35.10"
+version = "1.35.11"
 description = "A unified game launcher for Linux inspired by GOG Galaxy 2.0, with Proton for Windows games"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "PySide6-Essentials>=6.5",
-    "requests>=2.28",
+    "PySide6-Essentials>=6.12",
+    "requests>=2.34",
 ]
 keywords = ["games", "launcher", "gog", "proton", "steam", "linux"]
 classifiers = [
@@ -22,8 +22,8 @@ classifiers = [
 
 [project.optional-dependencies]
 # embedded GOG sign-in page (otherwise you paste the login URL from your browser)
-webengine = ["PySide6-Addons>=6.5"]
-dev = ["pytest>=7"]
+webengine = ["PySide6-Addons>=6.12"]
+dev = ["pytest>=9"]
 
 [project.scripts]
 supernova = "nebula.main:main"
