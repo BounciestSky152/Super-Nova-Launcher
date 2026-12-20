@@ -30,6 +30,7 @@ DEFAULTS: dict[str, Any] = {
     "library.show_hidden": False,
     "library.custom_views": [],  # list of {"name":..., "filter": {...}}
     "library.detect_external_sessions": True,
+    "library.fetch_artwork": True,  # download covers and icons for games that have none
     "library.list_columns": ["title", "platforms", "last_played", "playtime", "genres", "release", "rating", "size"],
     # Downloads
     "downloads.speed_limit_kbps": 0,

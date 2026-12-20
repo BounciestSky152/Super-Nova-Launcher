@@ -322,6 +322,10 @@ class SettingsPage(Page):
         f2.addRow(self.check("library.detect_external_sessions",
                              "Track play time for games started outside Super Nova (process detection)"))
         lay.addWidget(g2)
+        ga, fa = self.group("Artwork")
+        fa.addRow(self.check("library.fetch_artwork",
+                             "Download covers and icons for games that have none (looked up on Steam and GOG)"))
+        lay.addWidget(ga)
         g3, f3 = self.group("List view columns")
         cols = self.st.get("library.list_columns")
         from nebula.ui.widgets.gamegrid import COLUMNS

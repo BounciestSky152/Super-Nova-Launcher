@@ -37,6 +37,7 @@ def services(qapp, home):
     from nebula.services import Services
 
     s = Services()
+    s.settings.set("library.fetch_artwork", False)  # no real artwork lookups in tests
     s.library.load()
     yield s
     s.launcher.timer.stop()

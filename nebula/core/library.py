@@ -63,6 +63,8 @@ class LibraryManager:
         self._resync: set[str] = set()
         self._lock = threading.RLock()
         self._uid_to_key: dict[str, str] = {}
+        self._art_running: set[str] = set()
+        self._artwork = None
 
     @property
     def bus(self):
@@ -319,8 +321,45 @@ class LibraryManager:
             self.bus.library_changed.emit()
             if enrich:
                 tasks.run_async(integ.enrich, list(games), on_done=self._enriched)
+            self.fill_artwork(integ.id)
         if on_done:
             on_done(integ.id)
+
+    # ------------------------------------------------------------ artwork
+    ART_BATCH = 60  # lookups per sync, so a big new library fills in over a few syncs
+
+    def fill_artwork(self, source: str) -> None:
+        """Download missing covers, banners, logos and icons for ``source``'s games in the background."""
+        if source == "gog" or source in self._art_running or not self.services.settings.get("library.fetch_artwork"):
+            return  # GOG games get their artwork from GOG's own database
+        with self._lock:
+            todo = [g for g in self.games.values() if g.source == source
+                    and (not g.cover or not g.hero or not g.icon)]
+        if not todo:
+            return
+        if self._artwork is None:
+            from nebula.core.artwork import ArtworkFinder
+            self._artwork = ArtworkFinder(self.db)
+        self._art_running.add(source)
+        finder = self._artwork
+
+        def work() -> list[Game]:
+            changed = []
+            for g in todo[: self.ART_BATCH]:
+                try:
+                    if finder.fill(g):
+                        changed.append(g)
+                except Exception as exc:  # noqa: BLE001 - one bad title shouldn't stop the rest
+                    log.debug("artwork for %s failed: %s", g.title, exc)
+            return changed
+
+        def done(changed: list[Game]) -> None:
+            self._art_running.discard(source)
+            if changed:
+                self._enriched(changed)
+                self.bus.library_changed.emit()
+
+        tasks.run_async(work, on_done=done, on_error=lambda _e: self._art_running.discard(source))
 
     def _fetch_failed(self, integ, exc, on_done) -> None:
         self._after_sync(integ)
